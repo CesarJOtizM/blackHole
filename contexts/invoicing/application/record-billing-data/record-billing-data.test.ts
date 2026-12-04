@@ -187,6 +187,7 @@ it("given accepted consent, when billing data is stored, then the consent date, 
     companyId: COMPANY_ID,
     checkId: CHECK_ID,
     record: storedRecord(),
+    remember: false,
   });
   expect(await run.records.find(OTHER_COMPANY_ID, CHECK_ID)).toBeNull();
   expect(run.notifier.notices).toEqual([{ checkId: CHECK_ID }]);
@@ -203,5 +204,35 @@ it("given an unknown DANE code and accepted consent, when billing data is submit
   expect(run.steps).toEqual([`catalog:${UNKNOWN_MUNICIPALITY_CODE}`]);
   expect(run.records.saved).toEqual([]);
   expect(await run.records.find(COMPANY_ID, CHECK_ID)).toBeNull();
+  expect(run.notifier.notices).toEqual([]);
+});
+
+it("given accepted consent and the remember opt-in, when billing data is stored, then the row is kept as remembered for that company", async () => {
+  const run = harness();
+
+  const result = await run.submit({ remember: true });
+
+  expect(result).toEqual({
+    outcome: RECORD_BILLING_DATA.STORED,
+    record: storedRecord(),
+  });
+  expect(run.records.saved).toEqual([
+    {
+      companyId: COMPANY_ID,
+      checkId: CHECK_ID,
+      record: storedRecord(),
+      remember: true,
+    },
+  ]);
+  expect(await run.records.find(OTHER_COMPANY_ID, CHECK_ID)).toBeNull();
+});
+
+it("given the remember opt-in without accepted consent, when billing data is submitted, then nothing is stored or remembered", async () => {
+  const run = harness();
+
+  const result = await run.submit({ remember: true, consent: undefined });
+
+  expect(result).toEqual({ outcome: RECORD_BILLING_DATA.NOT_STORED });
+  expect(run.records.saved).toEqual([]);
   expect(run.notifier.notices).toEqual([]);
 });

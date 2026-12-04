@@ -45,6 +45,7 @@ import { SitePrice } from "@blackhole/inventory/application/ports/site-price";
 import { StockAlertPublisher } from "@blackhole/inventory/application/ports/stock-alert-publisher";
 import { StockLedgerRepository } from "@blackhole/inventory/application/ports/stock-ledger-repository";
 import { StockMovementQueue } from "@blackhole/inventory/application/ports/stock-movement-queue";
+import { SupplyingLocations } from "@blackhole/inventory/application/ports/supplying-locations";
 import { VenueDirectory as RecipeVenueDirectory } from "@blackhole/inventory/application/ports/venue-directory";
 import { InMemoryFiscalProfileRepository } from "@blackhole/invoicing/adapters/memory/in-memory-fiscal-profile-repository";
 import { InMemoryTaxRuleRepository } from "@blackhole/invoicing/adapters/memory/in-memory-tax-rule-repository";
@@ -52,14 +53,20 @@ import {
   AdoptFiscalTemplate,
   ApproveReinvoice,
   AttachBuyer,
+  BillingDataStore,
   CalculateTaxes,
   CreditNoteAudit,
   CreditNoteRepository,
+  DataDeletionStore,
   DocumentBalanceStore,
   InvoicingProvider,
   IssueCreditNote,
   LookUpPortalBuyer,
+  MunicipalityCatalog,
+  OneTimeCodeSender,
   PublishTaxRule,
+  RememberedCodeStore,
+  RememberedContactStore,
   RequestReinvoice,
   SetDocumentBalance,
 } from "@blackhole/invoicing/application/entry-port";
@@ -155,8 +162,10 @@ import {
 } from "@blackhole/printing/application/entry-port";
 import {
   ReadCashReport,
+  ReadFoodCostReport,
   ReadSalesReport,
   ReadStaffReport,
+  ReadStockGapReport,
   ReadTimeReport,
 } from "@blackhole/reporting/application/entry-port";
 import { expect, it } from "vitest";
@@ -174,6 +183,7 @@ import {
   MemoryTipPrintJobs,
   MemoryTipRules,
   MemoryTipSettlements,
+  NotRestockedProductReader,
 } from "#src/composition/application-module.js";
 import {
   InMemoryAttendancePolicyRepository,
@@ -184,12 +194,15 @@ import { ClosedShiftReader } from "#src/composition/closed-shift-reader.js";
 import { createApplication } from "#src/composition/create-application.js";
 import { ExcelRecipeWorkbook } from "#src/composition/excel-recipe-workbook.js";
 import { FactusSimulator } from "#src/composition/factus-simulator.js";
+import { InventoryReportFacts } from "#src/composition/inventory-report-facts.js";
 import {
   MissingOriginalPaymentReader,
   MissingPaidAccountReader,
 } from "#src/composition/missing-sale-readers.js";
 import { OrdersAccount } from "#src/composition/orders-account.js";
 import { OrganizationVenueDirectory } from "#src/composition/organization-venue-directory.js";
+import { ProjectAffectedProducts } from "#src/composition/project-affected-products.js";
+import { QrNotRestockedProducts } from "#src/composition/qr-not-restocked.js";
 import { ClosedQrTableAccess } from "#src/composition/qr-table-payment.js";
 import {
   PermissionReportAccess,
@@ -254,6 +267,14 @@ it("given startup, when it is inspected, then there is no persistence dialect", 
     ];
 
     expect(registered.providers).toEqual([
+      {
+        provide: NotRestockedProductReader,
+        useValue: expect.any(NotRestockedProductReader),
+      },
+      {
+        provide: QrNotRestockedProducts,
+        useValue: expect.any(NotRestockedProductReader),
+      },
       {
         provide: VenueOperationRepository,
         useValue: dependencies.venueOperations,
@@ -494,6 +515,7 @@ it("given startup, when it is inspected, then there is no persistence dialect", 
           IdentityReader,
           AuthorizationClock,
           RegisterSaleConsumption,
+          NotRestockedProductReader,
         ],
       },
       {
@@ -725,8 +747,28 @@ it("given startup, when it is inspected, then there is no persistence dialect", 
         useValue: expect.any(InvoicingProvider),
       },
       {
-        provide: "OneTimeCodeSender",
-        useValue: expect.any(Object),
+        provide: OneTimeCodeSender,
+        useValue: expect.any(OneTimeCodeSender),
+      },
+      {
+        provide: BillingDataStore,
+        useValue: expect.any(BillingDataStore),
+      },
+      {
+        provide: RememberedContactStore,
+        useValue: expect.any(RememberedContactStore),
+      },
+      {
+        provide: RememberedCodeStore,
+        useValue: expect.any(RememberedCodeStore),
+      },
+      {
+        provide: DataDeletionStore,
+        useValue: expect.any(DataDeletionStore),
+      },
+      {
+        provide: MunicipalityCatalog,
+        useValue: expect.any(MunicipalityCatalog),
       },
       {
         provide: LookUpPortalBuyer,
@@ -845,13 +887,30 @@ it("given startup, when it is inspected, then there is no persistence dialect", 
         inject: [PermissionReportAccess, VenueOpenShift, ReportingFacts],
       },
       {
+        provide: InventoryReportFacts,
+        useFactory: expect.any(Function),
+        inject: [StockLedgerRepository],
+      },
+      {
+        provide: ReadFoodCostReport,
+        useFactory: expect.any(Function),
+        inject: [PermissionReportAccess, ReportingFacts, InventoryReportFacts],
+      },
+      {
+        provide: ReadStockGapReport,
+        useFactory: expect.any(Function),
+        inject: [PermissionReportAccess, InventoryReportFacts],
+      },
+      {
         provide: DetectUnusualBehavior,
         useFactory: expect.any(Function),
         inject: [AuditRepository],
       },
       {
         provide: RecipeCatalogRepository,
-        useValue: new InMemoryRecipeCatalogRepository(),
+        useValue: expect.objectContaining({
+          inner: expect.any(InMemoryRecipeCatalogRepository),
+        }),
       },
       {
         provide: RecipeWorkbook,
@@ -864,8 +923,7 @@ it("given startup, when it is inspected, then there is no persistence dialect", 
       },
       {
         provide: RecipeVenueDirectory,
-        useFactory: expect.any(Function),
-        inject: [VenueDirectory],
+        useValue: expect.any(RecipeVenueDirectory),
       },
       {
         provide: StockLedgerRepository,
@@ -901,7 +959,14 @@ it("given startup, when it is inspected, then there is no persistence dialect", 
       {
         provide: ExplodeRecipe,
         useFactory: expect.any(Function),
-        inject: [RecipeCatalogRepository],
+      },
+      {
+        provide: SupplyingLocations,
+        useValue: expect.any(SupplyingLocations),
+      },
+      {
+        provide: ProjectAffectedProducts,
+        useValue: expect.any(ProjectAffectedProducts),
       },
       {
         provide: RegisterSaleConsumption,

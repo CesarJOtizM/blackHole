@@ -78,8 +78,10 @@ const fakeBoss = () => {
     async createQueue(name: string, options?: { retryLimit?: number }) {
       queues.push({ name, retryLimit: options?.retryLimit });
     },
-    async work(name: string, handler: JobHandler) {
+    async work(name: string, handler: JobHandler): Promise<string> {
       handlers.set(name, handler);
+
+      return `worker_${name}`;
     },
     async schedule(
       name: string,

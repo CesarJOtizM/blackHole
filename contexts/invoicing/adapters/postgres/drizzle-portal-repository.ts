@@ -228,7 +228,11 @@ export class DrizzleRememberedCodeStore extends RememberedCodeStore {
       const person = people[0];
       const code = codes[0];
 
-      if (person === undefined || code === undefined) {
+      if (
+        person === undefined ||
+        code === undefined ||
+        person.deletedAt !== null
+      ) {
         return null;
       }
 
@@ -425,6 +429,18 @@ export class DrizzleDataDeletionStore extends DataDeletionStore {
             invoiceSnapshots: [...row.billing.invoiceSnapshots],
           },
         });
+
+      if (row.billing.deletedAt !== null) {
+        await tx
+          .delete(rememberedBuyers)
+          .where(
+            and(
+              eq(rememberedBuyers.documentType, row.documentType),
+              eq(rememberedBuyers.documentNumber, row.documentNumber),
+            ),
+          );
+      }
+
       await tx
         .insert(oneTimeCodes)
         .values({
@@ -614,6 +630,31 @@ export class DrizzleBillingDataStore extends BillingDataStore {
             invoiceSnapshots: [...row.record.invoiceSnapshots],
           },
         });
+
+      if (row.remember) {
+        await tx
+          .insert(rememberedBuyers)
+          .values({
+            tenantId: row.companyId,
+            documentType: row.record.documentType,
+            documentNumber: row.record.documentNumber,
+            channel: "email",
+            destination: row.record.email,
+            name: row.record.name,
+          })
+          .onConflictDoUpdate({
+            target: [
+              rememberedBuyers.tenantId,
+              rememberedBuyers.documentType,
+              rememberedBuyers.documentNumber,
+            ],
+            set: {
+              channel: "email",
+              destination: row.record.email,
+              name: row.record.name,
+            },
+          });
+      }
     });
   }
 
@@ -633,9 +674,21 @@ export class DrizzleBillingDataStore extends BillingDataStore {
         return null;
       }
 
+      const contacts = await tx
+        .select({ tenantId: rememberedBuyers.tenantId })
+        .from(rememberedBuyers)
+        .where(
+          and(
+            eq(rememberedBuyers.documentType, stored.documentType),
+            eq(rememberedBuyers.documentNumber, stored.documentNumber),
+          ),
+        )
+        .limit(1);
+
       return {
         companyId: stored.tenantId,
         checkId: stored.checkId,
+        remember: contacts.length > 0,
         record: {
           documentType: stored.documentType,
           documentNumber: stored.documentNumber,

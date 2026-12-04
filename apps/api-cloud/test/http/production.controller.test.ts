@@ -100,6 +100,7 @@ const openDatabase = async (): Promise<PGlite> => {
   await client.exec(migration("0001_recipe_catalog.sql"));
   await client.exec(migration("0002_stock_ledger.sql"));
   await client.exec(migration("0003_purchasing.sql"));
+  await client.exec(migration("0005_producible_quantity.sql"));
   await client.exec(migration("0006_production.sql"));
   return client;
 };
@@ -391,9 +392,9 @@ it("given a waiter session, when a run is posted, then it is denied", async () =
     expect(routePermissions["POST production-runs"]).toBe(
       "inventory.record-production",
     );
-    expect(routePermissions["POST production-corrections"]).toBe(
-      "inventory.adjust",
-    );
+    expect(
+      routePermissions["POST production-runs/:originalRunId/corrections"],
+    ).toBe("inventory.adjust");
     expect(application.get(ProductionController)).toBeInstanceOf(
       ProductionController,
     );

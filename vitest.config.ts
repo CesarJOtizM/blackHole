@@ -37,8 +37,6 @@ export default defineConfig({
           include: [
             "contexts/inventory/**/*.test.ts",
             "contexts/inventory/application/ports/producible-quantity-repository.contract.ts",
-            "contexts/inventory/application/ports/stock-count-repository.contract.ts",
-            "contexts/inventory/application/ports/shortage-repository.contract.ts",
           ],
         },
       },
@@ -108,6 +106,8 @@ export default defineConfig({
           include: ["**/*.test.ts"],
         },
       },
+      "./apps/venue-app/vitest.config.ts",
+      "./apps/customer-portal/vitest.config.ts",
     ],
   },
 });

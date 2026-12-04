@@ -99,6 +99,7 @@ const openDatabase = async (): Promise<PGlite> => {
   await client.exec(migration("0001_recipe_catalog.sql"));
   await client.exec(migration("0002_stock_ledger.sql"));
   await client.exec(migration("0003_purchasing.sql"));
+  await client.exec(migration("0005_producible_quantity.sql"));
   return client;
 };
 

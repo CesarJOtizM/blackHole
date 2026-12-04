@@ -22,15 +22,20 @@ import {
 import { municipalityCatalogContract } from "#application/ports/municipality-catalog.contract.js";
 import { PORTAL_REINVOICE_REQUEST_STATUS } from "#application/ports/portal-repository.js";
 import { portalRequestLimiterContract } from "#application/ports/portal-request-limiter.contract.js";
+import { portalStoresContract } from "#application/ports/portal-stores.contract.js";
 import type { StoredBillingData } from "#application/record-billing-data/record-billing-data.js";
 import type { StoredDataDeletion } from "#application/request-data-deletion/request-data-deletion.js";
 import type { StoredRememberedCode } from "#application/verify-remembered-code/verify-remembered-code.js";
 import { REINVOICE_WINDOW_MODE } from "#domain/reinvoice-window.js";
 
-const migration = readFileSync(
-  fileURLToPath(new URL("./0016_invoicing_portal.sql", import.meta.url)),
-  "utf8",
-);
+const migration = [
+  "./0016_invoicing_portal.sql",
+  "./0017_portal_data_deletion.sql",
+]
+  .map((name) =>
+    readFileSync(fileURLToPath(new URL(name, import.meta.url)), "utf8"),
+  )
+  .join("\n");
 
 const TENANT_A = "tenant-a";
 const TENANT_B = "tenant-b";
@@ -187,6 +192,7 @@ it("given billing data for one company, when another company reads the same chec
     companyId: TENANT_A,
     checkId: "check-1",
     record: billing,
+    remember: false,
   };
 
   await store.save(row);
@@ -288,4 +294,15 @@ it("given a new company, when portal settings are opened, then invoicing stays d
     enabled: false,
     windowMode: REINVOICE_WINDOW_MODE.SAME_DAY,
   });
+});
+
+portalStoresContract(async () => {
+  const client = await open();
+
+  return {
+    billing: new DrizzleBillingDataStore(client),
+    contacts: new DrizzleRememberedContactStore(client),
+    codes: new DrizzleRememberedCodeStore(client),
+    deletions: new DrizzleDataDeletionStore(client),
+  };
 });

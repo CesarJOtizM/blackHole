@@ -164,3 +164,14 @@ it("given portal.link-key is missing or blank, when a link is signed, then signi
     HmacCodeDigest.open(new MemorySecrets({})),
   ).rejects.toBeInstanceOf(PortalLinkKeyUnavailable);
 });
+
+it("given portal.link-key, when a code is digested, then the digest is the HMAC, never the code, and it matches only that code", async () => {
+  const digest = await HmacCodeDigest.open(configured());
+
+  const stored = digest.digest(CODE);
+
+  expect(stored).toBe(hmac(LINK_KEY, CODE));
+  expect(stored).not.toContain(CODE);
+  expect(digest.matches(CODE, stored)).toBe(true);
+  expect(digest.matches("000000", stored)).toBe(false);
+});

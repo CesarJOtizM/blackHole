@@ -114,17 +114,22 @@ import { TransferVoucher } from "@blackhole/inventory/application/ports/transfer
 import { VenueDirectory as RecipeVenueDirectory } from "@blackhole/inventory/application/ports/venue-directory";
 import { WarehouseSupply } from "@blackhole/inventory/application/ports/warehouse-supply";
 import { NoRestockToday } from "@blackhole/inventory/domain";
+import { FactusMunicipalityCatalog } from "@blackhole/invoicing/adapters/factus/factus-municipality-catalog";
 import { InMemoryFiscalProfileRepository } from "@blackhole/invoicing/adapters/memory/in-memory-fiscal-profile-repository";
+import { InMemoryPortalStores } from "@blackhole/invoicing/adapters/memory/in-memory-portal-stores";
 import { InMemoryTaxRuleRepository } from "@blackhole/invoicing/adapters/memory/in-memory-tax-rule-repository";
+import { TwilioOneTimeCodeSender } from "@blackhole/invoicing/adapters/twilio/twilio-one-time-code-sender";
 import {
   AdoptFiscalTemplate,
   ApproveReinvoice,
   AttachBuyer,
+  BillingDataStore,
   CalculateTaxes,
   type CreditNote,
   CreditNoteAudit,
   type CreditNoteAuditCommand,
   CreditNoteRepository,
+  DataDeletionStore,
   type DocumentBalanceKey,
   DocumentBalanceStore,
   type DocumentIssuance,
@@ -132,9 +137,13 @@ import {
   IssueCreditNote,
   IssueDocument,
   LookUpPortalBuyer,
+  MunicipalityCatalog,
+  OneTimeCodeSender,
   type OpeningDocumentBalance,
   PublishTaxRule,
   QueuedClosureReader,
+  RememberedCodeStore,
+  RememberedContactStore,
   RequestReinvoice,
   SalesDocumentRepository,
   SetDocumentBalance,
@@ -464,7 +473,8 @@ export interface CloudApplicationDependencies {
   printer?: Printer;
   realtime?: RealtimeHub;
   portalPreBillEnabled?: boolean;
-  oneTimeCodeSender?: "unconfigured";
+  oneTimeCodeSender?: "unconfigured" | OneTimeCodeSender;
+  portalStores?: InMemoryPortalStores;
   portalBuyerStore?: MemoryPortalBuyerStore;
   portalLookupLimited?: boolean;
   reinvoiceRequests?: MemoryReinvoiceRequests;
@@ -1161,10 +1171,13 @@ export class ApplicationModule implements NestModule {
   }
 
   static register(dependencies: CloudApplicationDependencies): DynamicModule {
-    const oneTimeCodeSender =
+    const oneTimeCodeSender: OneTimeCodeSender =
       dependencies.oneTimeCodeSender === "unconfigured"
         ? new UnconfiguredOneTimeCodeSender()
-        : new ConfiguredOneTimeCodeSender();
+        : (dependencies.oneTimeCodeSender ??
+          new TwilioOneTimeCodeSender(dependencies.secrets));
+    const portalStores =
+      dependencies.portalStores ?? new InMemoryPortalStores();
     const portalBuyerStore =
       dependencies.portalBuyerStore ?? new MemoryPortalBuyerStore();
     const portalLookupLimiter = dependencies.portalLookupLimited
@@ -2392,7 +2405,15 @@ export class ApplicationModule implements NestModule {
           inject: [FiscalProfileRepository],
         },
         { provide: InvoicingProvider, useValue: invoicingProvider },
-        { provide: "OneTimeCodeSender", useValue: oneTimeCodeSender },
+        { provide: OneTimeCodeSender, useValue: oneTimeCodeSender },
+        { provide: BillingDataStore, useValue: portalStores.billing },
+        { provide: RememberedContactStore, useValue: portalStores.contacts },
+        { provide: RememberedCodeStore, useValue: portalStores.codes },
+        { provide: DataDeletionStore, useValue: portalStores.deletions },
+        {
+          provide: MunicipalityCatalog,
+          useValue: new FactusMunicipalityCatalog(),
+        },
         {
           provide: LookUpPortalBuyer,
           useFactory: (provider: InvoicingProvider) =>
@@ -3170,18 +3191,13 @@ class MemoryTipPrintTransport extends PrintTransport {
   }
 }
 
-class ConfiguredOneTimeCodeSender {
-  send(): Promise<void> {
-    return Promise.resolve();
-  }
-}
-
-class UnconfiguredOneTimeCodeSender {
+class UnconfiguredOneTimeCodeSender extends OneTimeCodeSender {
   constructor() {
+    super();
     throw new Error("OneTimeCodeSender is not configured.");
   }
 
-  send(): Promise<void> {
+  override send(): Promise<void> {
     return Promise.reject(new Error("OneTimeCodeSender is not configured."));
   }
 }
@@ -3580,7 +3596,7 @@ export class PostgresNoRestockMarks extends NoRestockCatalog {
   }
 }
 
-class NotRestockedProductReader extends QrNotRestockedProducts {
+export class NotRestockedProductReader extends QrNotRestockedProducts {
   constructor(private readonly marks: PostgresNoRestockMarks | null) {
     super();
   }

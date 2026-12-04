@@ -62,16 +62,74 @@ export const readOrderStatus = (
   return record.status;
 };
 
-export const readBuyerName = (body: unknown): string | null => {
+export interface BuyerMasks {
+  name: string;
+  email: string;
+}
+
+export const readBuyerMasks = (body: unknown): BuyerMasks | null => {
   const record = readRecord(body);
 
   if (
     record === null ||
     record.outcome !== "found" ||
-    typeof record.maskedName !== "string"
+    typeof record.maskedName !== "string" ||
+    typeof record.maskedEmail !== "string"
   ) {
     return null;
   }
 
-  return record.maskedName;
+  return { name: record.maskedName, email: record.maskedEmail };
+};
+
+export interface PortalBilling {
+  documentType: string;
+  documentNumber: string;
+  personType: string;
+  name: string;
+  email: string;
+  municipalityCode: string;
+}
+
+const billingFields = [
+  "documentType",
+  "documentNumber",
+  "personType",
+  "name",
+  "email",
+  "municipalityCode",
+] as const;
+
+export const readRememberedBilling = (body: unknown): PortalBilling | null => {
+  const record = readRecord(body);
+  const billing = readRecord(record?.billing);
+
+  if (
+    record?.outcome !== "revealed" ||
+    billing === null ||
+    billingFields.some((field) => typeof billing[field] !== "string")
+  ) {
+    return null;
+  }
+
+  return {
+    documentType: String(billing.documentType),
+    documentNumber: String(billing.documentNumber),
+    personType: String(billing.personType),
+    name: String(billing.name),
+    email: String(billing.email),
+    municipalityCode: String(billing.municipalityCode),
+  };
+};
+
+export type BillingOutcome = "stored" | "field_error" | "not_stored";
+
+export const readBillingOutcome = (body: unknown): BillingOutcome | null => {
+  const outcome = readRecord(body)?.outcome;
+
+  return outcome === "stored" ||
+    outcome === "field_error" ||
+    outcome === "not_stored"
+    ? outcome
+    : null;
 };

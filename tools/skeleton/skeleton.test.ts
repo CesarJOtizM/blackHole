@@ -231,6 +231,16 @@ it("given this change tree, when sync, rejected app names, or a use case are sou
       ),
       path.join(
         "application",
+        "declare-warehouse-supply",
+        "declare-warehouse-supply.test.ts",
+      ),
+      path.join(
+        "application",
+        "declare-warehouse-supply",
+        "declare-warehouse-supply.ts",
+      ),
+      path.join(
+        "application",
         "detect-unusual-behavior",
         "detect-unusual-behavior.ts",
       ),
@@ -332,6 +342,7 @@ it("given local-node, when its sources are listed, then the structure rejection 
       path.join("composition", "application-module.ts"),
       path.join("composition", "create-application.ts"),
       path.join("composition", "recipe-copies.ts"),
+      path.join("composition", "stock-ledger.ts"),
       path.join("http", "authorization.controller.ts"),
       path.join("http", "cash-register.controller.ts"),
       path.join("http", "dining-room.controller.ts"),

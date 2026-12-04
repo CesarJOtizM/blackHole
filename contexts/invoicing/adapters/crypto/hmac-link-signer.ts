@@ -180,6 +180,10 @@ export class HmacCodeDigest extends CodeDigest {
     return new HmacCodeDigest(await readKey(secrets));
   }
 
+  digest(code: string): string {
+    return hmac(this.key, code);
+  }
+
   override matches(code: string, digest: string): boolean {
     if (code.length === 0 || digest.length === 0) {
       return false;

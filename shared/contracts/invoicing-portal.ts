@@ -145,3 +145,87 @@ export const reinvoiceApprovalResult = z
   .strict();
 
 export type ReinvoiceApprovalResult = z.infer<typeof reinvoiceApprovalResult>;
+
+const portalHolder = {
+  token: z.string().min(1),
+  documentType: z.string().min(1),
+  documentNumber: z.string().min(1),
+  at: z.string().min(1),
+};
+
+export const portalBillingConsent = z
+  .object({
+    accepted: z.boolean(),
+    policyVersion: z.string().min(1),
+    policyLink: z.string().min(1),
+  })
+  .strict();
+
+export const recordPortalBillingCommand = z
+  .object({
+    ...portalHolder,
+    personType: z.string().min(1),
+    name: z.string().min(1),
+    email: z.string().min(1),
+    municipalityCode: z.string().min(1),
+    consent: portalBillingConsent.optional(),
+    remember: z.boolean(),
+  })
+  .strict();
+
+export type RecordPortalBillingCommand = z.infer<
+  typeof recordPortalBillingCommand
+>;
+
+export const portalBillingResult = z.discriminatedUnion("outcome", [
+  z.object({ outcome: z.literal("stored") }).strict(),
+  z.object({ outcome: z.literal("not_stored") }).strict(),
+  z
+    .object({
+      outcome: z.literal("field_error"),
+      field: z.literal("documentNumber"),
+    })
+    .strict(),
+]);
+
+export type PortalBillingResult = z.infer<typeof portalBillingResult>;
+
+export const requestPortalCodeCommand = z.object(portalHolder).strict();
+
+export type RequestPortalCodeCommand = z.infer<typeof requestPortalCodeCommand>;
+
+export const portalCodeRequested = z
+  .object({ outcome: z.literal("requested") })
+  .strict();
+
+export type PortalCodeRequested = z.infer<typeof portalCodeRequested>;
+
+export const portalCodeCommand = z
+  .object({ ...portalHolder, code: z.string().regex(/^\d{6}$/) })
+  .strict();
+
+export type PortalCodeCommand = z.infer<typeof portalCodeCommand>;
+
+export const rememberedPortalBilling = z
+  .object({
+    outcome: z.literal("revealed"),
+    billing: z
+      .object({
+        documentType: z.string().min(1),
+        documentNumber: z.string().min(1),
+        personType: z.string().min(1),
+        name: z.string().min(1),
+        email: z.string().min(1),
+        municipalityCode: z.string().min(1),
+      })
+      .strict(),
+  })
+  .strict();
+
+export type RememberedPortalBilling = z.infer<typeof rememberedPortalBilling>;
+
+export const portalDataDeleted = z
+  .object({ outcome: z.literal("deleted") })
+  .strict();
+
+export type PortalDataDeleted = z.infer<typeof portalDataDeleted>;

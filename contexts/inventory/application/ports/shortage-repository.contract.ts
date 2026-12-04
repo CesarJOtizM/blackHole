@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 
-import { InMemoryShortageRepository } from "#adapters/memory/in-memory-shortage-repository.js";
 import {
   ALERT_DOCUMENT_KIND,
   LEVEL_ALERT_STATUS,
@@ -323,22 +322,5 @@ export function shortageRepositoryContract(
 
     expect(await repository.alertsEnabled(TENANT_A, VENUE_ID)).toBe(true);
     expect(await repository.alertsEnabled(TENANT_B, VENUE_ID)).toBe(false);
-  });
-}
-
-const testPath = (expect.getState().testPath ?? "").replaceAll("\\", "/");
-const importedByPostgresContract = testPath.endsWith(
-  "drizzle-shortage-repository.contract.test.ts",
-);
-
-if (!importedByPostgresContract) {
-  shortageRepositoryContract(() => {
-    const repository = new InMemoryShortageRepository();
-
-    return {
-      repository,
-      inTransaction: (tenantId, work) =>
-        repository.inTransaction(tenantId, work),
-    };
   });
 }
