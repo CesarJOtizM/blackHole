@@ -106,6 +106,8 @@ export default defineConfig({
           include: ["**/*.test.ts"],
         },
       },
+      "./apps/venue-app/vitest.config.ts",
+      "./apps/customer-portal/vitest.config.ts",
     ],
   },
 });
