@@ -11,7 +11,8 @@
     "./adapters/memory/in-memory-fiscal-profile-repository": "./adapters/memory/in-memory-fiscal-profile-repository.js",
     "./adapters/memory/in-memory-tax-rule-repository": "./adapters/memory/in-memory-tax-rule-repository.js",
     "./adapters/factus/factus-invoicing-provider": "./adapters/factus/factus-invoicing-provider.js",
-    "./adapters/crypto/hmac-link-signer": "./adapters/crypto/hmac-link-signer.js"
+    "./adapters/crypto/hmac-link-signer": "./adapters/crypto/hmac-link-signer.js",
+    "./adapters/memory/in-memory-portal-stores": "./adapters/memory/in-memory-portal-stores.js"
   },
   "dependencies": {
     "@blackhole/platform": "workspace:*",

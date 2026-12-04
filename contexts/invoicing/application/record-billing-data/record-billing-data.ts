@@ -25,6 +25,7 @@ export interface RecordBillingDataCommand {
   email: string;
   municipalityCode: string;
   consent?: BillingConsentDraft;
+  remember?: boolean;
   at: string;
 }
 
@@ -32,6 +33,7 @@ export interface StoredBillingData {
   companyId: string;
   checkId: string;
   record: BillingDataRecord;
+  remember: boolean;
 }
 
 export type RecordBillingDataResult =
@@ -102,6 +104,7 @@ export class RecordBillingData {
       companyId: command.companyId,
       checkId: command.checkId,
       record,
+      remember: command.remember === true,
     });
     await this.notifier.billingDataReceived({ checkId: command.checkId });
 
