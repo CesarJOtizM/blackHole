@@ -87,3 +87,16 @@ Cloud only (D-37). No local-node, SQLite, outbox, shared/sync, or DEFERRED outag
 - [x] 6.4 GREEN `apps/venue-app/src/cash-register/register-screen.tsx`.
 - [x] 6.5 RED: vitest project `admin-web`. Window `same_day`, `same_month`, or `off`. Approval only with `sale.credit-note`.
 - [x] 6.6 GREEN `apps/admin-web/src/` window and approvals.
+
+## 7. Close the verify gaps (2026-12-04)
+
+Verify found the use cases tested but not reachable. See `verify-report.md`.
+
+- [x] 7.1 CI runs `pnpm test`; `venue-app` and `customer-portal` are root vitest projects.
+- [x] 7.2 RED/GREEN `record-billing-data`: `remember` opt-in; PostgreSQL writes `remembered_buyers` in the same transaction.
+- [x] 7.3 RED/GREEN `portal-stores.contract.ts` (PGlite and memory): deletion removes the contact and hides the remembered code. `0017_portal_data_deletion.sql`.
+- [x] 7.4 `HmacCodeDigest.digest(code)`.
+- [x] 7.5 RED/GREEN `portal-billing.controller.test.ts`: `POST /portal/billing-data`, `/remembered-codes`, `/remembered-codes/verify`, `/billing-data/deletion`. Twilio sender in production.
+- [x] 7.6 RED/GREEN `customer-portal` `/d/:token`: consent, remember, code, deletion; success only after the cloud answers.
+- [ ] 7.7 Serve `/f/<referenceCode>.<hmac>`: find a sales document by reference code, wire `GetPortalInvoice`, and drive `InvoiceLinkScreen` from the answer.
+- [ ] 7.8 Wire a per link and IP limiter for portal lookups in `api-cloud`, and use `resendOneTimeCode` so a code is not resent before 60 s.
