@@ -3580,7 +3580,7 @@ export class PostgresNoRestockMarks extends NoRestockCatalog {
   }
 }
 
-class NotRestockedProductReader extends QrNotRestockedProducts {
+export class NotRestockedProductReader extends QrNotRestockedProducts {
   constructor(private readonly marks: PostgresNoRestockMarks | null) {
     super();
   }

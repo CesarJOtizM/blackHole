@@ -70,8 +70,8 @@ const VIEW_COST = "inventory.view-cost";
 
 export const routePermissions = {
   "POST production-runs": "inventory.record-production",
-  "POST production-corrections": "inventory.adjust",
-  "PUT production-cost-policy": "recipe.edit",
+  "POST production-runs/:originalRunId/corrections": "inventory.adjust",
+  "PUT venues/:venueId/production-cost-policy": "recipe.edit",
 } as const;
 
 const FORBIDDEN = [ProductionCorrectionDenied, ProductionCostDenied] as const;

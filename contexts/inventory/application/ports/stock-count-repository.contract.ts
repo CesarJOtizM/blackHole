@@ -1,8 +1,4 @@
 import { expect, it } from "vitest";
-import {
-  InMemoryIngredientClassification,
-  InMemoryStockCountRepository,
-} from "#adapters/memory/in-memory-stock-count-repository.js";
 import type { IngredientClassification } from "#application/ports/ingredient-classification.js";
 import {
   COUNT_LINE_ROLE,
@@ -273,31 +269,5 @@ export function stockCountRepositoryContract(
     ).toBe(false);
     expect(await subject.session(TENANT_A, documentId)).toEqual(session);
     expect(await subject.session(TENANT_B, documentId)).toBeNull();
-  });
-}
-
-const testPath = (expect.getState().testPath ?? "").replaceAll("\\", "/");
-const importedByPostgresContract = testPath.endsWith(
-  "drizzle-stock-count-repository.contract.test.ts",
-);
-
-if (!importedByPostgresContract) {
-  stockCountRepositoryContract(() => {
-    const repository = new InMemoryStockCountRepository();
-    const classifications = new InMemoryIngredientClassification();
-
-    return {
-      repository,
-      classifications,
-      knowIngredient: (tenantId, ingredientId) => {
-        classifications.know(tenantId, ingredientId);
-      },
-      session: (tenantId, documentId) =>
-        repository.sessionOf(tenantId, documentId),
-      stock: (tenantId, locationId, ingredientId) =>
-        repository.stockOf(tenantId, locationId, ingredientId),
-      seed: (line) => repository.seed(line),
-      reject: (tenantId, documentId) => repository.reject(tenantId, documentId),
-    };
   });
 }

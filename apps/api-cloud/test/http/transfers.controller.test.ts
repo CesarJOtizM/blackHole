@@ -139,6 +139,7 @@ const openDatabase = async (): Promise<PGlite> => {
   await client.exec(migration("0002_stock_ledger.sql"));
   await client.exec(migration("0003_purchasing.sql"));
   await client.exec(migration("0004_transfers.sql"));
+  await client.exec(migration("0005_producible_quantity.sql"));
   await client.exec(
     `INSERT INTO stock_balances (tenant_id, location_id, ingredient_id, quantity, average_cost)
      VALUES ('${tenantId}', '${warehouseId}', '${beefId}', 5000, ${originAverage}),
