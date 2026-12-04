@@ -56,17 +56,23 @@ it("given a balance and no split, when the customer pays the bill, then the port
   vi.unstubAllGlobals();
 });
 
-it("given a document number, when the customer sends billing data, then the portal looks up the buyer", () => {
+it("given a document number, when the customer leaves that field, then the portal looks up the buyer and shows only masks", async () => {
   const fetchMock = vi.fn(() =>
-    Promise.resolve(Response.json({ outcome: "missing" })),
+    Promise.resolve(
+      Response.json({
+        outcome: "found",
+        lookupId: "lookup_1",
+        maskedName: "J*** P***",
+        maskedEmail: "j***@gmail.com",
+      }),
+    ),
   );
   vi.stubGlobal("fetch", fetchMock);
   render(<BillingDataScreen token="pre-bill-token" />);
+  const document = screen.getByLabelText("Número de documento");
 
-  fireEvent.change(screen.getByLabelText("Cédula"), {
-    target: { value: "123" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Enviar datos" }));
+  fireEvent.change(document, { target: { value: "123" } });
+  fireEvent.blur(document);
 
   expect(fetchMock).toHaveBeenCalledWith(
     "/portal/buyers",
@@ -75,6 +81,7 @@ it("given a document number, when the customer sends billing data, then the port
       body: expect.stringContaining('"documentNumber":"123"'),
     }),
   );
-  expect(screen.getByRole("status").textContent).toMatch(/datos enviados/i);
+  expect(await screen.findByText(/J\*\*\* P\*\*\*/)).toBeTruthy();
+  expect(screen.getByText(/j\*\*\*@gmail\.com/)).toBeTruthy();
   vi.unstubAllGlobals();
 });
