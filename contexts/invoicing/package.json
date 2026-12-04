@@ -12,7 +12,9 @@
     "./adapters/memory/in-memory-tax-rule-repository": "./adapters/memory/in-memory-tax-rule-repository.js",
     "./adapters/factus/factus-invoicing-provider": "./adapters/factus/factus-invoicing-provider.js",
     "./adapters/crypto/hmac-link-signer": "./adapters/crypto/hmac-link-signer.js",
-    "./adapters/memory/in-memory-portal-stores": "./adapters/memory/in-memory-portal-stores.js"
+    "./adapters/memory/in-memory-portal-stores": "./adapters/memory/in-memory-portal-stores.js",
+    "./adapters/twilio/twilio-one-time-code-sender": "./adapters/twilio/twilio-one-time-code-sender.js",
+    "./adapters/factus/factus-municipality-catalog": "./adapters/factus/factus-municipality-catalog.js"
   },
   "dependencies": {
     "@blackhole/platform": "workspace:*",
